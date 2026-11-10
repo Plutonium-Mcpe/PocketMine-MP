@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d85f090c5c09aa15256f12368390bcab",
+    "content-hash": "3caf36290f828693ba5caaa624e6b5f8",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -67,16 +67,16 @@
         },
         {
             "name": "altayofficial/bedrock-data",
-            "version": "6.10.0+bedrock-1.26.60",
+            "version": "dev-bedrock-1.26.70",
             "source": {
                 "type": "git",
                 "url": "https://github.com/altayofficial/BedrockData.git",
-                "reference": "41c9f2e622681a36fdd073f6b19fcf0bc6a8d9cc"
+                "reference": "5b16c24c2c8f33574015db7ed79d44b5e478ff61"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/altayofficial/BedrockData/zipball/41c9f2e622681a36fdd073f6b19fcf0bc6a8d9cc",
-                "reference": "41c9f2e622681a36fdd073f6b19fcf0bc6a8d9cc",
+                "url": "https://api.github.com/repos/altayofficial/BedrockData/zipball/5b16c24c2c8f33574015db7ed79d44b5e478ff61",
+                "reference": "5b16c24c2c8f33574015db7ed79d44b5e478ff61",
                 "shasum": ""
             },
             "type": "library",
@@ -84,30 +84,30 @@
                 "CC0-1.0"
             ],
             "description": "Blobs of data generated from Minecraft: Bedrock Edition, used by Altayz",
-            "time": "2026-10-27T15:45:01+00:00"
+            "time": "2026-12-03T13:28:45+00:00"
         },
         {
             "name": "altayofficial/bedrock-protocol",
-            "version": "61.0.0+bedrock-1.26.60",
+            "version": "dev-bedrock-1.26.70",
             "source": {
                 "type": "git",
                 "url": "https://github.com/altayofficial/BedrockProtocol.git",
-                "reference": "db84cbf34c7784ca496382857a701505c0ac64ef"
+                "reference": "347eefbb7eaee748b29782cbeb3ea30abafd26f0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/altayofficial/BedrockProtocol/zipball/db84cbf34c7784ca496382857a701505c0ac64ef",
-                "reference": "db84cbf34c7784ca496382857a701505c0ac64ef",
+                "url": "https://api.github.com/repos/altayofficial/BedrockProtocol/zipball/347eefbb7eaee748b29782cbeb3ea30abafd26f0",
+                "reference": "347eefbb7eaee748b29782cbeb3ea30abafd26f0",
                 "shasum": ""
             },
             "require": {
+                "altayofficial/binaryutils": "^0.2.8",
+                "altayofficial/color": "^0.3.2",
+                "altayofficial/math": "^1.0.1 || ^2.0.0",
                 "altayofficial/nbt": "~1.3.0",
                 "ext-encoding": "~1.0.0",
                 "ext-json": "*",
                 "php": "^8.1",
-                "pocketmine/binaryutils": "^0.2.0",
-                "pocketmine/color": "^0.2.0 || ^0.3.0",
-                "pocketmine/math": "^0.3.0 || ^0.4.0 || ^1.0.0",
                 "ramsey/uuid": "^4.1"
             },
             "require-dev": {
@@ -137,7 +137,7 @@
                 "LGPL-3.0"
             ],
             "description": "An implementation of the Minecraft: Bedrock Edition protocol in PHP",
-            "time": "2026-10-27T15:39:59+00:00"
+            "time": "2026-12-03T13:16:53+00:00"
         },
         {
             "name": "altayofficial/binaryutils",
@@ -185,6 +185,47 @@
             "time": "2026-11-19T10:32:29+00:00"
         },
         {
+            "name": "altayofficial/color",
+            "version": "0.3.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/altayofficial/Color.git",
+                "reference": "bd931c270dab8dc1b5185ccb6d8af757944c5e6a"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/altayofficial/Color/zipball/bd931c270dab8dc1b5185ccb6d8af757944c5e6a",
+                "reference": "bd931c270dab8dc1b5185ccb6d8af757944c5e6a",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.0"
+            },
+            "replace": {
+                "pocketmine/color": "self.version"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "2.1.33",
+                "phpstan/phpstan-strict-rules": "^2.0.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "pocketmine\\color\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "LGPL-3.0"
+            ],
+            "description": "Color handling library used by PocketMine-MP and related projects",
+            "support": {
+                "issues": "https://github.com/altayofficial/Color/issues",
+                "source": "https://github.com/altayofficial/Color/tree/0.3.2"
+            },
+            "time": "2026-11-19T10:32:29+00:00"
+        },
+        {
             "name": "altayofficial/log",
             "version": "0.4.1",
             "source": {
@@ -227,6 +268,50 @@
                 "source": "https://github.com/altayofficial/Log/tree/0.4.1"
             },
             "time": "2026-11-19T10:32:30+00:00"
+        },
+        {
+            "name": "altayofficial/math",
+            "version": "1.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/altayofficial/Math.git",
+                "reference": "3d118a6e87cac0a827d536ee361ac34e60babc91"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/altayofficial/Math/zipball/3d118a6e87cac0a827d536ee361ac34e60babc91",
+                "reference": "3d118a6e87cac0a827d536ee361ac34e60babc91",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.1",
+                "php-64bit": "*"
+            },
+            "replace": {
+                "pocketmine/math": "self.version"
+            },
+            "require-dev": {
+                "phpstan/extension-installer": "^1.0",
+                "phpstan/phpstan": "2.1.33",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^10.0 || ^11.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "pocketmine\\math\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "LGPL-3.0"
+            ],
+            "description": "PHP library containing math related code used in PocketMine-MP",
+            "support": {
+                "issues": "https://github.com/altayofficial/Math/issues",
+                "source": "https://github.com/altayofficial/Math/tree/1.0.1"
+            },
+            "time": "2026-11-19T10:45:03+00:00"
         },
         {
             "name": "altayofficial/nbt",
@@ -328,16 +413,16 @@
         },
         {
             "name": "altayofficial/worldupgraderschemas",
-            "version": "1.19.0+bedrock-1.26.60",
+            "version": "dev-bedrock-1.26.70",
             "source": {
                 "type": "git",
                 "url": "https://github.com/altayofficial/WorldUpgraderSchemas.git",
-                "reference": "1db36ebd9c90fbada1aae1393538a6056f4913c6"
+                "reference": "3b1de609257aa56059bc56424237f9e56ef64870"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/altayofficial/WorldUpgraderSchemas/zipball/1db36ebd9c90fbada1aae1393538a6056f4913c6",
-                "reference": "1db36ebd9c90fbada1aae1393538a6056f4913c6",
+                "url": "https://api.github.com/repos/altayofficial/WorldUpgraderSchemas/zipball/3b1de609257aa56059bc56424237f9e56ef64870",
+                "reference": "3b1de609257aa56059bc56424237f9e56ef64870",
                 "shasum": ""
             },
             "type": "library",
@@ -348,9 +433,9 @@
             "description": "JSON schemas for upgrading worlds",
             "support": {
                 "issues": "https://github.com/altayofficial/WorldUpgraderSchemas/issues",
-                "source": "https://github.com/altayofficial/WorldUpgraderSchemas/tree/1.19.0+bedrock-1.26.60"
+                "source": "https://github.com/altayofficial/WorldUpgraderSchemas/tree/bedrock-1.26.70"
             },
-            "time": "2026-10-27T15:39:16+00:00"
+            "time": "2026-11-10T17:49:22+00:00"
         },
         {
             "name": "brick/math",
@@ -618,45 +703,6 @@
             "time": "2025-12-24T01:25:05+00:00"
         },
         {
-            "name": "pocketmine/color",
-            "version": "0.3.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/pmmp/Color.git",
-                "reference": "a0421f1e9e0b0c619300fb92d593283378f6a5e1"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/pmmp/Color/zipball/a0421f1e9e0b0c619300fb92d593283378f6a5e1",
-                "reference": "a0421f1e9e0b0c619300fb92d593283378f6a5e1",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^8.0"
-            },
-            "require-dev": {
-                "phpstan/phpstan": "1.10.3",
-                "phpstan/phpstan-strict-rules": "^1.2.0"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "pocketmine\\color\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "LGPL-3.0"
-            ],
-            "description": "Color handling library used by PocketMine-MP and related projects",
-            "support": {
-                "issues": "https://github.com/pmmp/Color/issues",
-                "source": "https://github.com/pmmp/Color/tree/0.3.1"
-            },
-            "abandoned": true,
-            "time": "2023-04-10T11:38:05+00:00"
-        },
-        {
             "name": "pocketmine/errorhandler",
             "version": "0.7.1",
             "source": {
@@ -695,48 +741,6 @@
             },
             "abandoned": true,
             "time": "2025-12-24T02:26:52+00:00"
-        },
-        {
-            "name": "pocketmine/math",
-            "version": "1.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/pmmp/Math.git",
-                "reference": "dc132d93595b32e9f210d78b3c8d43c662a5edbf"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/pmmp/Math/zipball/dc132d93595b32e9f210d78b3c8d43c662a5edbf",
-                "reference": "dc132d93595b32e9f210d78b3c8d43c662a5edbf",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^8.0",
-                "php-64bit": "*"
-            },
-            "require-dev": {
-                "phpstan/extension-installer": "^1.0",
-                "phpstan/phpstan": "~1.10.3",
-                "phpstan/phpstan-strict-rules": "^1.0",
-                "phpunit/phpunit": "^8.5 || ^9.5"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "pocketmine\\math\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "LGPL-3.0"
-            ],
-            "description": "PHP library containing math related code used in PocketMine-MP",
-            "support": {
-                "issues": "https://github.com/pmmp/Math/issues",
-                "source": "https://github.com/pmmp/Math/tree/1.0.0"
-            },
-            "abandoned": true,
-            "time": "2023-08-03T12:56:33+00:00"
         },
         {
             "name": "pocketmine/raklib",
@@ -3554,7 +3558,11 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "altayofficial/bedrock-data": 20,
+        "altayofficial/bedrock-protocol": 20,
+        "altayofficial/worldupgraderschemas": 20
+    },
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
@@ -3587,9 +3595,9 @@
         "ext-zlib": ">=1.2.11",
         "composer-runtime-api": "^2.0"
     },
-    "platform-dev": {},
+    "platform-dev": [],
     "platform-overrides": {
         "php": "8.3.0"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.6.0"
 }
