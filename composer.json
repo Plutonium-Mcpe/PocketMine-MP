@@ -4,7 +4,7 @@
     "type": "project",
     "license": "LGPL-3.0",
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "php-64bit": "*",
         "ext-chunkutils2": "^0.4.2",
         "ext-ctype": "*",
@@ -79,7 +79,7 @@
     },
     "config": {
         "platform": {
-            "php": "8.3.0"
+            "php": "8.4.0"
         },
         "sort-packages": true,
         "platform-check": true
