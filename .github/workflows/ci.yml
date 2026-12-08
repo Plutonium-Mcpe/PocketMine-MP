@@ -17,9 +17,10 @@ jobs:
       - name: Setup PHP
         uses: altayofficial/setup-php-action@altay-1.0.0
         with:
-          php-version: "8.2"
+          php-version: "8.4"
           install-path: "./bin"
           pm-version-major: "5"
+          binaries-repository: "Plutonium-Mcpe/PHP-Binaries"
 
       - name: Configure git for HTTPS
         run: git config --global url."https://github.com/".insteadOf "git@github.com:"
@@ -30,7 +31,7 @@ jobs:
           path: |
             ~/.cache/composer/files
             ~/.cache/composer/vcs
-          key: "composer-v2-cache-8.2-${{ hashFiles('./composer.lock') }}"
+          key: "composer-v2-cache-8.4-${{ hashFiles('./composer.lock') }}"
           restore-keys: |
             composer-v2-cache-
 
@@ -51,9 +52,10 @@ jobs:
       - name: Setup PHP
         uses: altayofficial/setup-php-action@altay-1.0.0
         with:
-          php-version: "8.2"
+          php-version: "8.4"
           install-path: "./bin"
           pm-version-major: "5"
+          binaries-repository: "Plutonium-Mcpe/PHP-Binaries"
 
       - name: Configure git for HTTPS
         run: git config --global url."https://github.com/".insteadOf "git@github.com:"
@@ -64,7 +66,7 @@ jobs:
           path: |
             ~/.cache/composer/files
             ~/.cache/composer/vcs
-          key: "composer-v2-cache-8.2-${{ hashFiles('./composer.lock') }}"
+          key: "composer-v2-cache-8.4-${{ hashFiles('./composer.lock') }}"
           restore-keys: |
             composer-v2-cache-
 
