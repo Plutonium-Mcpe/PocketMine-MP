@@ -4,32 +4,51 @@ on:
   push:
     branches:
       - stable
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag d'une release existante dont le phar doit être (re)construit. Vide : publie la version courante de la branche."
+        required: false
+        type: string
+      discord:
+        description: "Annoncer la release sur Discord"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: write
 
 env:
-  PHP_VERSION: "8.2"
+  PHP_VERSION: "8.4"
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 jobs:
   draft:
     name: Create GitHub release
-    if: startsWith(github.event.head_commit.message, 'Release ')
+    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'Release ')
     runs-on: ['self-hosted', 'Linux']
     steps:
       # Le phar n'embarque que resources/, src/ et vendor/ (build/server-phar.php), et aucune
       # étape ci-dessous ne lit l'historique git ni les submodules : un checkout superficiel suffit.
       - uses: actions/checkout@v4
         with:
+          ref: ${{ env.RELEASE_TAG && format('refs/tags/{0}', env.RELEASE_TAG) || github.sha }}
           fetch-depth: 1
 
+      - name: Resolve release commit
+        id: commit
+        run: echo "SHA=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
+
       - name: Setup PHP
-        uses: pmmp/setup-php-action@3.2.0
+        uses: altayofficial/setup-php-action@altay-1.0.0
         with:
           php-version: ${{ env.PHP_VERSION }}
           install-path: "./bin"
           pm-version-major: 5
+          binaries-repository: "Plutonium-Mcpe/PHP-Binaries"
 
       - name: Restore Composer package cache
         uses: actions/cache@v4
@@ -68,7 +87,7 @@ jobs:
         run: php vendor/altayofficial/bedrock-data/.minify_json.php
 
       - name: Build PocketMine-MP.phar
-        run: php -dphar.readonly=0 build/server-phar.php --git ${{ github.sha }} --build ${{ steps.build-number.outputs.BUILD_NUMBER }}
+        run: php -dphar.readonly=0 build/server-phar.php --git ${{ steps.commit.outputs.SHA }} --build ${{ steps.build-number.outputs.BUILD_NUMBER }}
 
       - name: Get PocketMine-MP release version
         id: get-pm-version
@@ -86,12 +105,16 @@ jobs:
         uses: ncipollo/release-action@v1.16.0
         with:
           artifacts: "PocketMine-MP.phar,start.*"
-          commit: ${{ github.sha }}
+          commit: ${{ steps.commit.outputs.SHA }}
           name: "PocketMine-MP ${{ steps.get-pm-version.outputs.PM_VERSION }}"
-          tag: ${{ steps.get-pm-version.outputs.PM_VERSION }}
+          tag: ${{ env.RELEASE_TAG || steps.get-pm-version.outputs.PM_VERSION }}
           token: ${{ secrets.GITHUB_TOKEN }}
           allowUpdates: true
           replacesArtifacts: true
+          omitBodyDuringUpdate: true
+          omitNameDuringUpdate: true
+          omitPrereleaseDuringUpdate: true
+          omitDraftDuringUpdate: true
           prerelease: ${{ steps.get-pm-version.outputs.PRERELEASE }}
           body: |
             **For Minecraft: Bedrock Edition ${{ steps.get-pm-version.outputs.MCPE_VERSION }} (display version ${{ steps.get-pm-version.outputs.MCPE_DISPLAY_VERSION }})**
@@ -99,6 +122,7 @@ jobs:
             Please see the [changelogs](${{ github.server_url }}/${{ github.repository }}/blob/${{ steps.get-pm-version.outputs.PM_VERSION }}/changelogs/${{ steps.get-pm-version.outputs.CHANGELOG_FILE_NAME }}#${{ steps.get-pm-version.outputs.CHANGELOG_MD_HEADER }}) for details.
 
       - name: Send discord release
+        if: github.event_name != 'workflow_dispatch' || inputs.discord
         continue-on-error: true
         run: |
           php .github/tools/send-release-webhook.php "PocketMine-MP.phar" ${{ steps.get-pm-version.outputs.PM_VERSION }} ${{ steps.build-number.outputs.BUILD_NUMBER }}
