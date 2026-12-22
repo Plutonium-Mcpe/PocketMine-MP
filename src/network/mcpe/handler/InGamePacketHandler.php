@@ -201,6 +201,30 @@ class InGamePacketHandler extends PacketHandler{
 		return null;
 	}
 
+	/**
+	 * The client announces each of these states once, when it starts and when it stops. They have to be read from every
+	 * packet, including those whose position is ignored while waiting for a teleport to be acknowledged: the client won't
+	 * repeat them, and the server would be left with the wrong state until the next change.
+	 */
+	private function updateMovementStates(BitSet $inputFlags) : void{
+		$sneakPressed = $inputFlags->get(PlayerAuthInputFlags::SNEAKING);
+
+		$sneaking = $this->resolveOnOffInputFlags($inputFlags, PlayerAuthInputFlags::START_SNEAKING, PlayerAuthInputFlags::STOP_SNEAKING);
+		$sprinting = $this->resolveOnOffInputFlags($inputFlags, PlayerAuthInputFlags::START_SPRINTING, PlayerAuthInputFlags::STOP_SPRINTING);
+		$swimming = $this->resolveOnOffInputFlags($inputFlags, PlayerAuthInputFlags::START_SWIMMING, PlayerAuthInputFlags::STOP_SWIMMING);
+		$gliding = $this->resolveOnOffInputFlags($inputFlags, PlayerAuthInputFlags::START_GLIDING, PlayerAuthInputFlags::STOP_GLIDING);
+		$flying = $this->resolveOnOffInputFlags($inputFlags, PlayerAuthInputFlags::START_FLYING, PlayerAuthInputFlags::STOP_FLYING);
+		$mismatch =
+			(!$this->player->toggleSneak($sneaking ?? $this->player->isSneaking(), $sneakPressed)) |
+			($sprinting !== null && !$this->player->toggleSprint($sprinting)) |
+			($swimming !== null && !$this->player->toggleSwim($swimming)) |
+			($gliding !== null && !$this->player->toggleGlide($gliding)) |
+			($flying !== null && !$this->player->toggleFlight($flying));
+		if((bool) $mismatch){
+			$this->player->sendData([$this->player]);
+		}
+	}
+
 	public function handlePlayerAuthInput(PlayerAuthInputPacket $packet) : bool{
 		$rawPos = $packet->getPosition();
 		$rawYaw = $packet->getYaw();
@@ -225,6 +249,13 @@ class InGamePacketHandler extends PacketHandler{
 			$this->player->setRotation($yaw, $pitch);
 		}
 
+		$inputFlags = $packet->getInputFlags();
+		$inputFlagsChanged = $this->lastPlayerAuthInputFlags === null || !$inputFlags->equals($this->lastPlayerAuthInputFlags);
+		if($inputFlagsChanged){
+			$this->lastPlayerAuthInputFlags = $inputFlags;
+			$this->updateMovementStates($inputFlags);
+		}
+
 		$hasMoved = $this->lastPlayerAuthInputPosition === null || !$this->lastPlayerAuthInputPosition->equals($rawPos);
 		$newPos = $rawPos->subtract(0, 1.62, 0)->round(4);
 
@@ -241,27 +272,7 @@ class InGamePacketHandler extends PacketHandler{
 			$this->forceMoveSync = false;
 		}
 
-		$inputFlags = $packet->getInputFlags();
-		if($this->lastPlayerAuthInputFlags === null || !$inputFlags->equals($this->lastPlayerAuthInputFlags)){
-			$this->lastPlayerAuthInputFlags = $inputFlags;
-
-			$sneakPressed = $inputFlags->get(PlayerAuthInputFlags::SNEAKING);
-
-			$sneaking = $this->resolveOnOffInputFlags($inputFlags, PlayerAuthInputFlags::START_SNEAKING, PlayerAuthInputFlags::STOP_SNEAKING);
-			$sprinting = $this->resolveOnOffInputFlags($inputFlags, PlayerAuthInputFlags::START_SPRINTING, PlayerAuthInputFlags::STOP_SPRINTING);
-			$swimming = $this->resolveOnOffInputFlags($inputFlags, PlayerAuthInputFlags::START_SWIMMING, PlayerAuthInputFlags::STOP_SWIMMING);
-			$gliding = $this->resolveOnOffInputFlags($inputFlags, PlayerAuthInputFlags::START_GLIDING, PlayerAuthInputFlags::STOP_GLIDING);
-			$flying = $this->resolveOnOffInputFlags($inputFlags, PlayerAuthInputFlags::START_FLYING, PlayerAuthInputFlags::STOP_FLYING);
-			$mismatch =
-				(!$this->player->toggleSneak($sneaking ?? $this->player->isSneaking(), $sneakPressed)) |
-				($sprinting !== null && !$this->player->toggleSprint($sprinting)) |
-				($swimming !== null && !$this->player->toggleSwim($swimming)) |
-				($gliding !== null && !$this->player->toggleGlide($gliding)) |
-				($flying !== null && !$this->player->toggleFlight($flying));
-			if((bool) $mismatch){
-				$this->player->sendData([$this->player]);
-			}
-
+		if($inputFlagsChanged){
 			if($inputFlags->get(PlayerAuthInputFlags::START_JUMPING)){
 				$this->player->jump();
 			}
