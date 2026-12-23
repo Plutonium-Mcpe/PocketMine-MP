@@ -35,38 +35,33 @@ final class GarbageCollectorManagerTest extends TestCase{
 	 * A collection that found nothing means the threshold was too low: it climbs.
 	 */
 	public function testSterileRunRaisesTheThreshold() : void{
-		self::assertSame(self::DEFAULT + 100_000, GarbageCollectorManager::nextThreshold(self::DEFAULT, 0, 0));
+		self::assertSame(self::DEFAULT * 2, GarbageCollectorManager::nextThreshold(self::DEFAULT, 0, 0));
 	}
 
 	/**
-	 * A productive run lowers the threshold, but only by a step small enough that the roots a busy
-	 * server accumulates in one tick cannot cross it again right away. Dropping the whole way back to
-	 * the floor is what made every useful collection drag a sterile one behind it.
+	 * A few thousand cycles out of a hundred thousand roots is still a run spent on live objects. Treating
+	 * it as productive kept the threshold on its floor and the server freezing about once a minute.
 	 */
+	public function testRunWithLittleGarbageRaisesTheThreshold() : void{
+		self::assertSame(self::DEFAULT * 2, GarbageCollectorManager::nextThreshold(self::DEFAULT, 3_000, 200));
+	}
+
 	public function testProductiveRunLowersTheThresholdGradually() : void{
-		$threshold = self::DEFAULT + 100_000;
-		$lowered = GarbageCollectorManager::nextThreshold($threshold, 1_000, 14);
-
-		self::assertSame($threshold - 10_000, $lowered);
-		self::assertGreaterThan(50_000, $lowered, "a tick refills tens of thousands of roots: the threshold must stay above that");
+		self::assertSame(900_000, GarbageCollectorManager::nextThreshold(1_000_000, 400_000, 14));
 	}
 
-	/**
-	 * Several productive runs in a row must not pin the threshold to a floor the next tick clears,
-	 * which had the collector running every tick for as long as it kept finding cycles.
-	 */
-	public function testRepeatedProductiveRunsStayAboveATicksWorthOfRoots() : void{
-		$threshold = self::DEFAULT + 100_000;
+	public function testRepeatedProductiveRunsStopAtTheFloor() : void{
+		$threshold = 1_000_000;
 		for($i = 0; $i < 50; $i++){
-			$threshold = GarbageCollectorManager::nextThreshold($threshold, 5_000, 20);
+			$threshold = GarbageCollectorManager::nextThreshold($threshold, $threshold, 20);
 		}
 
 		self::assertSame(self::DEFAULT, $threshold);
-		self::assertGreaterThan(20_000, $threshold);
 	}
 
 	public function testThresholdIsCapped() : void{
-		self::assertSame(1_000_000_000, GarbageCollectorManager::nextThreshold(1_000_000_000, 0, 0));
+		self::assertSame(5_000_000, GarbageCollectorManager::nextThreshold(4_000_000, 0, 0));
+		self::assertSame(5_000_000, GarbageCollectorManager::nextThreshold(5_000_000, 0, 0));
 	}
 
 	/**
@@ -74,7 +69,6 @@ final class GarbageCollectorManagerTest extends TestCase{
 	 * though it collected something.
 	 */
 	public function testLeftoverRootsRaiseTheThreshold() : void{
-		$threshold = self::DEFAULT;
-		self::assertSame($threshold + 100_000, GarbageCollectorManager::nextThreshold($threshold, 5_000, $threshold));
+		self::assertSame(self::DEFAULT * 2, GarbageCollectorManager::nextThreshold(self::DEFAULT, 50_000, self::DEFAULT));
 	}
 }
