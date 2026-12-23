@@ -54,18 +54,20 @@ final class GarbageCollectorManager{
 	//milliseconds — 150 ms of frozen main thread each time, which players feel as a stutter while the
 	//TPS average hides it.
 	//
-	//Climbing and falling must not share a step, and the floor must stay above what a single tick
-	//accumulates. With both at 100,000 one productive run dropped the threshold the whole way back to
-	//10,001, a busy server crossed that again 20 ms later, and the collection that followed found
-	//nothing and still cost 55 ms. Every useful run dragged a sterile one behind it, and when several
-	//runs in a row collected something the threshold stayed pinned to the floor and the collector ran
-	//every tick: five runs and 348 ms of frozen main thread within the same second, measured in
-	//production.
-	private const GC_THRESHOLD_TRIGGER = 100;
-	private const GC_THRESHOLD_MAX = 1_000_000_000;
+	//The buffer does not hold garbage: any container whose refcount drops without reaching zero is
+	//listed, once, until the next run. It therefore levels off at the number of live containers, and
+	//below that level a run mostly re-examines live objects. In production 0.2 to 0.35% of the roots
+	//examined were garbage, yet a fixed bar of 100 cycles called those runs productive and kept the
+	//threshold on its floor. A run is only worth repeating if garbage made up a real share of the
+	//buffer; otherwise the threshold doubles until it clears the live set.
+	//
+	//Cycles left behind in the meantime are collected by the periodic run of the MemoryManager. The
+	//maximum bounds what can pile up if that run is disabled.
+	private const GC_PRODUCTIVE_SHARE = 0.1;
+	private const GC_THRESHOLD_MAX = 5_000_000;
 	private const GC_THRESHOLD_DEFAULT = 100_001;
-	private const GC_THRESHOLD_STEP_UP = 100_000;
-	private const GC_THRESHOLD_STEP_DOWN = 10_000;
+	private const GC_THRESHOLD_CLIMB_FACTOR = 2;
+	private const GC_THRESHOLD_FALL_FACTOR = 0.9;
 
 	private int $threshold = self::GC_THRESHOLD_DEFAULT;
 	private int $collectionTimeTotalNs = 0;
@@ -85,17 +87,13 @@ final class GarbageCollectorManager{
 
 	/**
 	 * Threshold a collection leaves behind, given what it found.
-	 * Adapted from zend_gc.c/gc_adjust_threshold() as of PHP 8.3.14.
 	 */
 	public static function nextThreshold(int $threshold, int $cyclesCollected, int $rootsAfterGC) : int{
-		if($cyclesCollected < self::GC_THRESHOLD_TRIGGER || $rootsAfterGC >= $threshold){
-			return min(self::GC_THRESHOLD_MAX, $threshold + self::GC_THRESHOLD_STEP_UP);
-		}
-		if($threshold > self::GC_THRESHOLD_DEFAULT){
-			return max(self::GC_THRESHOLD_DEFAULT, $threshold - self::GC_THRESHOLD_STEP_DOWN);
+		if($cyclesCollected < $threshold * self::GC_PRODUCTIVE_SHARE || $rootsAfterGC >= $threshold){
+			return min(self::GC_THRESHOLD_MAX, $threshold * self::GC_THRESHOLD_CLIMB_FACTOR);
 		}
 
-		return $threshold;
+		return max(self::GC_THRESHOLD_DEFAULT, (int) ($threshold * self::GC_THRESHOLD_FALL_FACTOR));
 	}
 
 	public function getThreshold() : int{ return $this->threshold; }
