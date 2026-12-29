@@ -66,6 +66,7 @@ use function defined;
 use function extension_loaded;
 use function file_exists;
 use function implode;
+use function in_array;
 use function is_dir;
 use function mkdir;
 use function ord;
@@ -372,16 +373,33 @@ class LevelDB extends BaseWorldProvider implements WritableWorldProvider{
 		$count = 0;
 		try{
 			while(!$stream->feof()){
-				$bitsPerBlock = $stream->getByte() >> 1;
-				if($bitsPerBlock !== 127){
-					self::deserializeBiomePalette($stream, $bitsPerBlock);
-				}
+				self::skipBiomePalette($stream);
 				$count++;
 			}
 			$logger->debug("Ignored $count extra 3D biome palettes above the world height");
-		}catch(\RuntimeException){
+		}catch(BinaryDataException | CorruptedChunkException){
 			$logger->error("Unexpected trailing data after 3D biomes data");
 		}
+	}
+
+	/**
+	 * @throws BinaryDataException
+	 * @throws CorruptedChunkException
+	 */
+	private static function skipBiomePalette(BinaryStream $stream) : void{
+		$bitsPerBlock = $stream->getByte() >> 1;
+		if($bitsPerBlock === 127){ //copy of the previous palette, no data
+			return;
+		}
+		if(!in_array($bitsPerBlock, [0, 1, 2, 3, 4, 5, 6, 8, 16], true)){
+			throw new CorruptedChunkException("Invalid bits per block $bitsPerBlock");
+		}
+		$stream->get(PalettedBlockArray::getExpectedWordArraySize($bitsPerBlock));
+		$paletteSize = $bitsPerBlock === 0 ? 1 : $stream->getLInt();
+		if($paletteSize < 1 || $paletteSize > Chunk::EDGE_LENGTH ** 3){
+			throw new CorruptedChunkException("Invalid biome palette size $paletteSize");
+		}
+		$stream->get($paletteSize * 4);
 	}
 
 	/**
