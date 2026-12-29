@@ -55,6 +55,7 @@ use pocketmine\world\format\io\LoadedChunkData;
 use pocketmine\world\format\io\WorldData;
 use pocketmine\world\format\io\WritableWorldProvider;
 use pocketmine\world\format\PalettedBlockArray;
+use pocketmine\world\format\PalettedBlockArrayLoadException;
 use pocketmine\world\format\SubChunk;
 use pocketmine\world\WorldCreationOptions;
 use Symfony\Component\Filesystem\Path;
@@ -357,11 +358,31 @@ class LevelDB extends BaseWorldProvider implements WritableWorldProvider{
 			}
 		}
 		if(!$stream->feof()){
-			//maybe bad output produced by a third-party conversion tool like Chunker
-			$logger->error("Unexpected trailing data after 3D biomes data");
+			self::skipExtra3dBiomes($stream, $logger);
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Some worlds contain more biome palettes than their chunk version requires. The extra ones are above the world
+	 * height, so they can be discarded as long as they are valid. PocketMine only rewrites biomes when they change, so
+	 * reporting this as an error would log it every time the chunk is loaded.
+	 */
+	private static function skipExtra3dBiomes(BinaryStream $stream, \Logger $logger) : void{
+		$count = 0;
+		try{
+			while(!$stream->feof()){
+				$bitsPerBlock = $stream->getByte() >> 1;
+				if($bitsPerBlock !== 127){
+					self::deserializeBiomePalette($stream, $bitsPerBlock);
+				}
+				$count++;
+			}
+			$logger->debug("Ignored $count extra 3D biome palettes above the world height");
+		}catch(BinaryDataException | CorruptedChunkException | PalettedBlockArrayLoadException){
+			$logger->error("Unexpected trailing data after 3D biomes data");
+		}
 	}
 
 	/**
