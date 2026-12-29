@@ -55,7 +55,6 @@ use pocketmine\world\format\io\LoadedChunkData;
 use pocketmine\world\format\io\WorldData;
 use pocketmine\world\format\io\WritableWorldProvider;
 use pocketmine\world\format\PalettedBlockArray;
-use pocketmine\world\format\PalettedBlockArrayLoadException;
 use pocketmine\world\format\SubChunk;
 use pocketmine\world\WorldCreationOptions;
 use Symfony\Component\Filesystem\Path;
@@ -380,7 +379,7 @@ class LevelDB extends BaseWorldProvider implements WritableWorldProvider{
 				$count++;
 			}
 			$logger->debug("Ignored $count extra 3D biome palettes above the world height");
-		}catch(BinaryDataException | CorruptedChunkException | PalettedBlockArrayLoadException){
+		}catch(\RuntimeException){
 			$logger->error("Unexpected trailing data after 3D biomes data");
 		}
 	}
