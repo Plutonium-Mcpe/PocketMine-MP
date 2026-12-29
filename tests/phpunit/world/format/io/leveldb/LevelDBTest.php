@@ -39,6 +39,9 @@ use pocketmine\world\WorldCreationOptions;
 use Symfony\Component\Filesystem\Path;
 use function bin2hex;
 use function random_bytes;
+use function str_contains;
+use function str_repeat;
+use function substr;
 use function sys_get_temp_dir;
 
 class LevelDBTest extends TestCase{
@@ -100,5 +103,61 @@ class LevelDBTest extends TestCase{
 		self::assertSame($stone, $loadedBlocks->get(0, 0, 0));
 		self::assertSame($dirt, $loadedBlocks->get(1, 2, 3));
 		self::assertSame($air, $loadedBlocks->get(5, 5, 5));
+	}
+
+	/**
+	 * @return \Generator<string, array{string, int, int}>
+	 */
+	public static function extraBiomesProvider() : \Generator{
+		$palette = "\x03" . str_repeat("\x00", 512) . Binary::writeLInt(1) . Binary::writeLInt(BiomeIds::PLAINS);
+		yield "no extra data" => ["", 0, 0];
+		yield "one extra palette" => [$palette, 1, 0];
+		yield "extra palettes copied from the previous one" => [$palette . "\xff\xff", 1, 0];
+		yield "truncated palette" => [substr($palette, 0, 100), 0, 1];
+		yield "palette without any entry" => ["\x03" . str_repeat("\x00", 512) . Binary::writeLInt(0), 0, 1];
+		yield "garbage" => ["\xaa\xbb\xcc", 0, 1];
+	}
+
+	/**
+	 * @dataProvider extraBiomesProvider
+	 */
+	public function testExtraBiomePalettes(string $extra, int $expectedDebug, int $expectedErrors) : void{
+		$logger = new class extends \SimpleLogger{
+			/** @var string[] */
+			public array $debug = [];
+			/** @var string[] */
+			public array $errors = [];
+
+			public function log($level, $message){
+				if($level === \LogLevel::ERROR){
+					$this->errors[] = $message;
+				}elseif($level === \LogLevel::DEBUG && str_contains($message, "3D biome")){
+					$this->debug[] = $message;
+				}
+			}
+		};
+		$air = VanillaBlocks::AIR()->getStateId();
+		$biomes = new PalettedBlockArray(BiomeIds::PLAINS);
+		$biomes->set(1, 2, 3, BiomeIds::DESERT);
+		$chunk = new Chunk([], true);
+		$chunk->setSubChunk(Chunk::MAX_SUBCHUNK_INDEX, new SubChunk($air, [], $biomes));
+		$this->provider->saveChunk(0, 0, new ChunkData($chunk->getSubChunks(), true, [], []), Chunk::DIRTY_FLAGS_ALL);
+
+		$db = $this->provider->getDatabase();
+		$key = LevelDB::chunkIndex(0, 0) . ChunkDataKey::HEIGHTMAP_AND_3D_BIOMES;
+		$stored = $db->get($key);
+		self::assertIsString($stored);
+		$db->put($key, $stored . $extra);
+		unset($db);
+		$this->provider->close();
+
+		$this->provider = new LevelDB($this->worldPath, $logger);
+		$loaded = $this->provider->loadChunk(0, 0);
+		self::assertNotNull($loaded);
+		$top = $loaded->getData()->getSubChunks()[Chunk::MAX_SUBCHUNK_INDEX]->getBiomeArray();
+		self::assertSame(BiomeIds::DESERT, $top->get(1, 2, 3));
+		self::assertSame(BiomeIds::PLAINS, $top->get(5, 5, 5));
+		self::assertCount($expectedDebug, $logger->debug);
+		self::assertCount($expectedErrors, $logger->errors);
 	}
 }

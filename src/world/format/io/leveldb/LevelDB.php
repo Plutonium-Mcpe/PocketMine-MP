@@ -66,6 +66,7 @@ use function defined;
 use function extension_loaded;
 use function file_exists;
 use function implode;
+use function in_array;
 use function is_dir;
 use function mkdir;
 use function ord;
@@ -357,11 +358,48 @@ class LevelDB extends BaseWorldProvider implements WritableWorldProvider{
 			}
 		}
 		if(!$stream->feof()){
-			//maybe bad output produced by a third-party conversion tool like Chunker
-			$logger->error("Unexpected trailing data after 3D biomes data");
+			self::skipExtra3dBiomes($stream, $logger);
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Some worlds contain more biome palettes than their chunk version requires. The extra ones are above the world
+	 * height, so they can be discarded as long as they are valid. PocketMine only rewrites biomes when they change, so
+	 * reporting this as an error would log it every time the chunk is loaded.
+	 */
+	private static function skipExtra3dBiomes(BinaryStream $stream, \Logger $logger) : void{
+		$count = 0;
+		try{
+			while(!$stream->feof()){
+				self::skipBiomePalette($stream);
+				$count++;
+			}
+			$logger->debug("Ignored $count extra 3D biome palettes above the world height");
+		}catch(BinaryDataException | CorruptedChunkException){
+			$logger->error("Unexpected trailing data after 3D biomes data");
+		}
+	}
+
+	/**
+	 * @throws BinaryDataException
+	 * @throws CorruptedChunkException
+	 */
+	private static function skipBiomePalette(BinaryStream $stream) : void{
+		$bitsPerBlock = $stream->getByte() >> 1;
+		if($bitsPerBlock === 127){ //copy of the previous palette, no data
+			return;
+		}
+		if(!in_array($bitsPerBlock, [0, 1, 2, 3, 4, 5, 6, 8, 16], true)){
+			throw new CorruptedChunkException("Invalid bits per block $bitsPerBlock");
+		}
+		$stream->get(PalettedBlockArray::getExpectedWordArraySize($bitsPerBlock));
+		$paletteSize = $bitsPerBlock === 0 ? 1 : $stream->getLInt();
+		if($paletteSize < 1 || $paletteSize > Chunk::EDGE_LENGTH ** 3){
+			throw new CorruptedChunkException("Invalid biome palette size $paletteSize");
+		}
+		$stream->get($paletteSize * 4);
 	}
 
 	/**
